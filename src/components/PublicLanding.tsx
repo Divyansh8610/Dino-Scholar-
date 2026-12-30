@@ -73,6 +73,7 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
       active = false;
     };
   }, []);
+  const apkDownloadUrl = apkUrl ?? '/god.apk';
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0F1117] text-[#171923] dark:text-slate-100">
@@ -161,16 +162,14 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
                   </Button>
                 )}
                 <PWAInstallButton variant="secondary" />
-                {apkUrl && (
-                  <a
-                    href={apkUrl}
-                    download="god.apk"
-                    className="h-12 inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold rounded-xl bg-[#16865B] text-white hover:bg-[#13734D] transition-colors whitespace-nowrap"
-                  >
-                    <Download className="w-4 h-4" strokeWidth={1.75} />
-                    Download Android APK
-                  </a>
-                )}
+                <a
+                  href={apkDownloadUrl}
+                  download="god.apk"
+                  className="h-12 inline-flex items-center justify-center gap-2 px-5 text-sm font-semibold rounded-xl bg-[#16865B] text-white hover:bg-[#13734D] transition-colors whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.75} />
+                  Download Android APK
+                </a>
                 <button
                   type="button"
                   onClick={onToggleTheme}
@@ -349,16 +348,14 @@ export const PublicLanding: React.FC<PublicLandingProps> = ({
               </ul>
               <div className="flex flex-wrap gap-3">
                 <PWAInstallButton variant="primary" />
-                {apkUrl && (
-                  <a
-                    href={apkUrl}
-                    download="god.apk"
-                    className="h-10 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-lg bg-[#16865B] text-white hover:bg-[#13734D] transition-colors whitespace-nowrap"
-                  >
-                    <Download className="w-4 h-4" strokeWidth={1.75} />
-                    Download APK
-                  </a>
-                )}
+                <a
+                  href={apkDownloadUrl}
+                  download="god.apk"
+                  className="h-10 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-lg bg-[#16865B] text-white hover:bg-[#13734D] transition-colors whitespace-nowrap"
+                >
+                  <Download className="w-4 h-4" strokeWidth={1.75} />
+                  Download APK
+                </a>
                 <Button variant="secondary" onClick={onSignIn} loading={authLoading}>
                   Open Web App
                 </Button>
