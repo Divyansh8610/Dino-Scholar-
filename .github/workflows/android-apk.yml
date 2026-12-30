@@ -1,0 +1,129 @@
+name: Build Android APK (DINO SCHOLAR)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_release:
+        description: 'Also build a signed release APK (requires keystore secrets)'
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'index.html'
+      - 'package.json'
+      - 'vite.config.ts'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    name: Build & Verify DINO SCHOLAR APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24 (required by Capacitor CLI 9)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK Platform 37 and Build Tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-37"
+
+      - name: Install npm dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install --legacy-peer-deps
+          else
+            npm install --legacy-peer-deps
+          fi
+
+      - name: Build production web app (Vite + PWA)
+        run: npm run build
+
+      - name: Sync web app and Capacitor plugins into Android project
+        run: npx cap sync android
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x android/gradlew
+
+      - name: Build Debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Copy & verify Debug APK structure
+        run: |
+          node scripts/copy-rpg-apk.mjs
+          test -f src/rpg.apk
+          SIZE=$(wc -c < src/rpg.apk)
+          echo "APK size: ${SIZE} bytes"
+          test "$SIZE" -gt 102400
+          unzip -l src/rpg.apk | grep -q "AndroidManifest.xml"
+          unzip -l src/rpg.apk | grep -q "classes.dex"
+          unzip -l src/rpg.apk | grep -q "assets/public/index.html"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose src/rpg.apk
+          fi
+          {
+            echo "### DINO SCHOLAR Debug APK Verified"
+            echo "- File: \`src/rpg.apk\`"
+            echo "- Package ID: \`com.dinoscholar.cbse\`"
+            echo "- Size: ${SIZE} bytes"
+            echo "- Checks passed: ZIP structure, \`AndroidManifest.xml\`, \`classes.dex\`, bundled \`assets/public/index.html\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Debug APK artifact (rpg.apk)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DINO-SCHOLAR-rpg-debug-apk
+          path: src/rpg.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Build Release APK (signed when keystore secrets are configured)
+        if: ${{ inputs.build_release == true }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+            export ANDROID_KEYSTORE_PATH="$PWD/android/app/release-keystore.jks"
+          fi
+          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace)
+          rm -f android/app/release-keystore.jks
+
+      - name: Upload Release APK artifact
+        if: ${{ inputs.build_release == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: DINO-SCHOLAR-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: warn
+          retention-days: 30

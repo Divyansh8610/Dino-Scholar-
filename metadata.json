@@ -1,0 +1,6 @@
+{
+  "name": "DINO SCHOLAR",
+  "description": "Free CBSE educational platform with adaptive practice, AI Dino Tutor, editable layered diagrams, interactive maps, mock tests, mistake notebook, and offline PWA support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

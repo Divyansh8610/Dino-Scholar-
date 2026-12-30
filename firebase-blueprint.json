@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student profile and learning preferences",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "studentClass": { "type": "string", "enum": ["9", "10", "11", "12"] },
+        "stream": { "type": "string", "enum": ["Science", "Commerce", "Humanities"] },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "selectedSubjects": { "type": "array", "description": "Up to 8 subject IDs" },
+        "dailyTargetMinutes": { "type": "number" },
+        "examDate": { "type": "string", "maxLength": 32 },
+        "onboardingCompleted": { "type": "boolean" },
+        "totalPoints": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "lastStudyDate": { "type": "string", "maxLength": 32 },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "studentClass", "academicYear", "preferredLanguage", "onboardingCompleted", "totalPoints", "streakDays", "theme", "createdAt", "updatedAt"]
+    },
+    "QuestionAttempt": {
+      "title": "QuestionAttempt",
+      "description": "Single recorded student attempt on a curriculum or AI question",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "questionId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "difficulty": { "type": "string", "enum": ["Very Easy", "Easy", "Moderate", "Medium", "Hard", "Very Hard", "Board Level", "Advanced"] },
+        "sourceType": { "type": "string", "maxLength": 64 },
+        "isCorrect": { "type": "boolean" },
+        "selectedAnswer": { "type": "string", "maxLength": 500 },
+        "timeSpentSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionId", "subjectId", "chapterId", "academicYear", "difficulty", "isCorrect", "timeSpentSeconds", "createdAt"]
+    },
+    "MistakeEntry": {
+      "title": "MistakeEntry",
+      "description": "Recorded incorrect answer for revision in Mistake Notebook",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "questionId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "topic": { "type": "string", "maxLength": 160 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "questionText": { "type": "string", "maxLength": 1200 },
+        "userAnswer": { "type": "string", "maxLength": 400 },
+        "correctAnswer": { "type": "string", "maxLength": 400 },
+        "explanation": { "type": "string", "maxLength": 2000 },
+        "failedAttempts": { "type": "number" },
+        "status": { "type": "string", "enum": ["unresolved", "resolved"] },
+        "bookmarked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionId", "subjectId", "chapterId", "academicYear", "questionText", "correctAnswer", "failedAttempts", "status", "bookmarked", "createdAt", "updatedAt"]
+    },
+    "BookmarkItem": {
+      "title": "BookmarkItem",
+      "description": "Saved question, chapter, or note bookmark",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "itemType": { "type": "string", "enum": ["question", "chapter", "note"] },
+        "itemId": { "type": "string", "maxLength": 128 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 240 },
+        "snippet": { "type": "string", "maxLength": 500 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemType", "itemId", "subjectId", "title", "academicYear", "createdAt"]
+    },
+    "TestResult": {
+      "title": "TestResult",
+      "description": "Completed mock or chapter examination result",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "testId": { "type": "string", "maxLength": 128 },
+        "testTitle": { "type": "string", "maxLength": 200 },
+        "testType": { "type": "string", "maxLength": 64 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "totalMarks": { "type": "number" },
+        "scoredMarks": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "incorrectCount": { "type": "number" },
+        "unattemptedCount": { "type": "number" },
+        "accuracyPercent": { "type": "number" },
+        "timeSpentSeconds": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "testId", "testTitle", "subjectId", "academicYear", "totalMarks", "scoredMarks", "correctCount", "incorrectCount", "unattemptedCount", "accuracyPercent", "timeSpentSeconds", "createdAt"]
+    },
+    "ChapterProgress": {
+      "title": "ChapterProgress",
+      "description": "Aggregated mastery metrics for a student chapter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "notesRead": { "type": "boolean" },
+        "questionsAttempted": { "type": "number" },
+        "questionsCorrect": { "type": "number" },
+        "masteryPercent": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "academicYear", "subjectId", "chapterId", "notesRead", "questionsAttempted", "questionsCorrect", "masteryPercent", "updatedAt"]
+    },
+    "StudyPlanTask": {
+      "title": "StudyPlanTask",
+      "description": "Scheduled study task created by student or AI planner",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "title": { "type": "string", "maxLength": 200 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "targetMinutes": { "type": "number" },
+        "scheduledDate": { "type": "string", "maxLength": 32 },
+        "completed": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["ai", "student"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "academicYear", "title", "subjectId", "targetMinutes", "scheduledDate", "completed", "source", "createdAt", "updatedAt"]
+    },
+    "TutorMessage": {
+      "title": "TutorMessage",
+      "description": "Persisted message in AI Dino Tutor conversation history",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 6000 },
+        "language": { "type": "string", "enum": ["en", "hi", "hinglish"] },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "reaction": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "language", "academicYear", "createdAt"]
+    },
+    "LayeredDiagram": {
+      "title": "LayeredDiagram",
+      "description": "Editable layered SVG diagram generated via gemini-helium",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "prompt": { "type": "string", "maxLength": 500 },
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "svgMarkup": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "prompt", "subjectId", "svgMarkup", "createdAt", "updatedAt"]
+    },
+    "CuratedQuestion": {
+      "title": "CuratedQuestion",
+      "description": "Admin-managed CBSE question bank record with source identity, 5-level difficulty, and verification workflow",
+      "type": "object",
+      "properties": {
+        "subjectId": { "type": "string", "maxLength": 64 },
+        "chapterId": { "type": "string", "maxLength": 128 },
+        "topic": { "type": "string", "maxLength": 160 },
+        "subtopic": { "type": "string", "maxLength": 160 },
+        "studentClass": { "type": "string", "enum": ["9", "10", "11", "12"] },
+        "stream": { "type": "string", "maxLength": 40 },
+        "academicYear": { "type": "string", "enum": ["2026-27", "2027-28"] },
+        "format": { "type": "string", "maxLength": 64 },
+        "difficulty": { "type": "string", "enum": ["Very Easy", "Easy", "Moderate", "Medium", "Hard", "Very Hard", "Board Level", "Advanced"] },
+        "difficultyLevel": { "type": "number" },
+        "difficultyReason": { "type": "string", "maxLength": 320 },
+        "cognitiveSkill": { "type": "string", "maxLength": 80 },
+        "marks": { "type": "number" },
+        "estimatedTimeSeconds": { "type": "number" },
+        "sourceType": { "type": "string", "maxLength": 64 },
+        "sourceTitle": { "type": "string", "maxLength": 200 },
+        "sourceYear": { "type": ["number", "null"] },
+        "paperCode": { "type": "string", "maxLength": 64 },
+        "questionNumber": { "type": "string", "maxLength": 32 },
+        "sourceReference": { "type": "string", "maxLength": 300 },
+        "verificationStatus": { "type": "string", "enum": ["draft", "ai_generated", "pending", "reviewed", "verified", "approved", "rejected", "archived"] },
+        "syllabusStatus": { "type": "string", "enum": ["current", "out_of_syllabus", "upcoming"] },
+        "prompt": { "type": "string", "maxLength": 2000 },
+        "passage": { "type": "string", "maxLength": 3000 },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string", "maxLength": 600 },
+        "explanation": { "type": "string", "maxLength": 3000 },
+        "solutionSteps": { "type": "array" },
+        "commonMistake": { "type": "string", "maxLength": 500 },
+        "learningTip": { "type": "string", "maxLength": 500 },
+        "tags": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subjectId", "chapterId", "studentClass", "academicYear", "format", "difficulty", "sourceType", "verificationStatus", "prompt", "correctAnswer", "explanation", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative action log",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "action": { "type": "string", "maxLength": 120 },
+        "targetPath": { "type": "string", "maxLength": 240 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetPath", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private student profile" },
+    "/users/{userId}/attempts/{attemptId}": { "schema": { "$ref": "#/entities/QuestionAttempt" }, "description": "Student question attempts" },
+    "/users/{userId}/mistakes/{mistakeId}": { "schema": { "$ref": "#/entities/MistakeEntry" }, "description": "Student mistake notebook" },
+    "/users/{userId}/bookmarks/{bookmarkId}": { "schema": { "$ref": "#/entities/BookmarkItem" }, "description": "Student bookmarks" },
+    "/users/{userId}/testResults/{resultId}": { "schema": { "$ref": "#/entities/TestResult" }, "description": "Student test results" },
+    "/users/{userId}/chapterProgress/{progressId}": { "schema": { "$ref": "#/entities/ChapterProgress" }, "description": "Student chapter progress" },
+    "/users/{userId}/studyPlans/{planId}": { "schema": { "$ref": "#/entities/StudyPlanTask" }, "description": "Student study plan tasks" },
+    "/users/{userId}/tutorMessages/{messageId}": { "schema": { "$ref": "#/entities/TutorMessage" }, "description": "Student AI tutor messages" },
+    "/users/{userId}/diagrams/{diagramId}": { "schema": { "$ref": "#/entities/LayeredDiagram" }, "description": "Student editable layered SVG diagrams" },
+    "/curatedQuestions/{questionId}": { "schema": { "$ref": "#/entities/CuratedQuestion" }, "description": "Admin-curated CBSE questions" },
+    "/auditLogs/{logId}": { "schema": { "$ref": "#/entities/AuditLog" }, "description": "Admin audit trail" }
+  }
+}
