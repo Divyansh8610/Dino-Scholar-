@@ -209,7 +209,9 @@ function resolveGodApkPath(): string | null {
 
 function getConfiguredApkUrl(): string | null {
   const raw = (process.env.APK_DOWNLOAD_URL || '').trim();
-  if (!raw) return null;
+  if (!raw) {
+    return 'https://github.com/Divyansh8610/Dino-Scholar-/releases/latest/download/god.apk';
+  }
   try {
     const parsed = new URL(raw);
     return parsed.protocol === 'https:' ? parsed.toString() : null;
