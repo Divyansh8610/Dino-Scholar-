@@ -1,0 +1,34 @@
+{
+  "version": "2026-27-p250-v1",
+  "academicYear": "2026-27",
+  "perChapterTarget": 250,
+  "totalChapters": 74,
+  "totalQuestions": 2959,
+  "generatedAt": "2026-12-30T16:19:28.226Z",
+  "classes": {
+    "9": {
+      "file": "class-9.json",
+      "questions": 351,
+      "chapters": 11,
+      "bytes": 312700
+    },
+    "10": {
+      "file": "class-10.json",
+      "questions": 2012,
+      "chapters": 31,
+      "bytes": 1822698
+    },
+    "11": {
+      "file": "class-11.json",
+      "questions": 295,
+      "chapters": 16,
+      "bytes": 288642
+    },
+    "12": {
+      "file": "class-12.json",
+      "questions": 301,
+      "chapters": 16,
+      "bytes": 298942
+    }
+  }
+}

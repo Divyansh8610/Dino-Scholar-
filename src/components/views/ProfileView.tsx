@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, LogOut, Moon, RefreshCw, Sun, Trash2 } from 'lucide-react';
+import { Cloud, Download, LogOut, Moon, RefreshCw, Sun, Trash2 } from 'lucide-react';
 import { estimateOfflineStorageKB } from '../../lib/offlineStore';
 import type {
   AcademicYear,
@@ -24,6 +24,7 @@ interface ProfileViewProps {
   onRemovePack: (key: string) => void;
   onSyncPending: () => Promise<void>;
   onSignOut: () => Promise<void>;
+  onSignInCloud?: () => Promise<void>;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -37,6 +38,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onRemovePack,
   onSyncPending,
   onSignOut,
+  onSignInCloud,
 }) => {
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [studentClass, setStudentClass] = useState<StudentClass>(profile.studentClass);
@@ -118,13 +120,24 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <p className="text-sm text-[#737987] dark:text-slate-400">{profile.email}</p>
           </div>
         </div>
-        <Button
-          variant="secondary"
-          icon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
-          onClick={() => void onSignOut()}
-        >
-          {isLocalMode ? 'Exit offline mode' : 'Sign out'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isLocalMode && onSignInCloud && (
+            <Button
+              variant="primary"
+              icon={<Cloud className="w-4 h-4" strokeWidth={1.75} />}
+              onClick={() => void onSignInCloud()}
+            >
+              Sign in to sync
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            icon={<LogOut className="w-4 h-4" strokeWidth={1.75} />}
+            onClick={() => void onSignOut()}
+          >
+            {isLocalMode ? 'Exit offline mode' : 'Sign out'}
+          </Button>
+        </div>
       </div>
 
       <form onSubmit={handleSave} className="space-y-5">
@@ -258,11 +271,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {apkInfo.available && apkInfo.url && (
             <a
               href={apkInfo.url}
-              download="rpg.apk"
+              download="god.apk"
               className="inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-medium rounded-lg bg-[#4F46E5] text-white hover:bg-[#4338CA] transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-4 h-4" strokeWidth={1.75} />
-              Download rpg.apk
+              Download god.apk
               {apkInfo.sizeBytes ? ` (${(apkInfo.sizeBytes / (1024 * 1024)).toFixed(1)} MB)` : ''}
             </a>
           )}
@@ -270,8 +283,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <p className="text-xs text-[#737987] dark:text-slate-400 leading-relaxed max-w-xl">
           On <strong>Android</strong>, tap Install App (or Chrome menu &rarr; Install app) to run it as a standalone offline app. On <strong>iPhone/iPad</strong>, open in Safari &rarr; Share &rarr; Add to Home Screen.{' '}
           {apkInfo.available
-            ? 'A verified Android APK is available above for direct download.'
-            : 'The native Capacitor Android project and GitHub Actions workflow are configured; once compiled remotely or locally, rpg.apk will appear here for direct download.'}
+            ? 'A verified god.apk release is available above for direct download.'
+            : 'The GitHub Release workflow is configured; once published, god.apk will appear here for direct download.'}
         </p>
       </section>
 

@@ -97,8 +97,10 @@ import {
 import {
   configureNativeStatusBar,
   hideNativeSplash,
+  isNativeApp,
   registerAndroidBackHandler,
 } from './lib/nativeApp';
+import { hydrateBundledOfflinePack } from './lib/offlinePackLoader';
 import type {
   BookmarkItem,
   ChapterProgress,
@@ -218,15 +220,18 @@ function DinoScholarApp() {
     });
   }, [mobileMenuOpen, navHistory, section]);
 
-  // Startup connectivity check & automatic IndexedDB offline question bank bootstrap
+  // Startup connectivity check & pre-bundled offline question bank hydration
   useEffect(() => {
     void testConnection();
     void (async () => {
+      const bundled = await hydrateBundledOfflinePack();
       const existing = await loadAllOfflineQuestions();
       if (existing.length > 0) {
         setOfflineQuestions(existing);
-      } else {
-        // Auto-build an initial verified offline bank stored inside the app's IndexedDB
+        return;
+      }
+      if (!bundled.hydrated) {
+        // Fallback when bundled JSON pack is unavailable (e.g. stripped dev build)
         await buildAndStoreOfflineBank({
           academicYear: '2026-27',
           studentClassFilter: 'All',
@@ -261,12 +266,13 @@ function DinoScholarApp() {
     setCuratedQuestions(cq);
   }, []);
 
-  // Auth listener (also supports persistent zero-login Offline Local Mode)
+  // Auth listener (offline-first on native Android with optional Google cloud sync)
   useEffect(() => {
-    if (isLocalModeEnabled()) {
+    const enterLocalMode = () => {
       const localProf = loadLocalProfile() || createDefaultLocalProfile(theme);
       saveLocalProfile(localProf);
       const localData = loadLocalState();
+      setLocalModeEnabled(true);
       setIsLocalMode(true);
       setProfile(localProf);
       setTheme(localProf.theme);
@@ -279,7 +285,27 @@ function DinoScholarApp() {
       setTutorMessages(localData.tutorMessages);
       setSavedDiagrams(localData.savedDiagrams);
       setAuthReady(true);
+    };
+
+    if (isLocalModeEnabled()) {
+      enterLocalMode();
       return;
+    }
+
+    if (isNativeApp()) {
+      let alreadyBootstrapped = false;
+      try {
+        alreadyBootstrapped = localStorage.getItem('dino_native_bootstrapped') === 'true';
+        if (!alreadyBootstrapped) {
+          localStorage.setItem('dino_native_bootstrapped', 'true');
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+      if (!alreadyBootstrapped && !auth.currentUser) {
+        enterLocalMode();
+        return;
+      }
     }
 
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -335,6 +361,10 @@ function DinoScholarApp() {
     setAuthError(null);
     try {
       await signInWithPopup(auth, googleProvider);
+      if (isLocalMode) {
+        setLocalModeEnabled(false);
+        setIsLocalMode(false);
+      }
     } catch (err) {
       setAuthError(
         err instanceof Error
@@ -1110,6 +1140,7 @@ function DinoScholarApp() {
               onRemovePack={(key) => setOfflinePacks(removeOfflinePack(key))}
               onSyncPending={handleSyncPending}
               onSignOut={handleSignOut}
+              onSignInCloud={handleSignIn}
             />
           )}
 

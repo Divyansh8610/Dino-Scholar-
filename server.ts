@@ -199,10 +199,10 @@ function isValidApkFile(filePath: string): boolean {
   }
 }
 
-function resolveRpgApkPath(): string | null {
+function resolveGodApkPath(): string | null {
   const candidates = [
-    path.resolve(process.cwd(), 'src', 'rpg.apk'),
-    path.resolve(process.cwd(), 'dist', 'rpg.apk'),
+    path.resolve(process.cwd(), 'src', 'god.apk'),
+    path.resolve(process.cwd(), 'dist', 'god.apk'),
   ];
   return candidates.find((p) => fs.existsSync(p) && isValidApkFile(p)) ?? null;
 }
@@ -219,14 +219,14 @@ function getConfiguredApkUrl(): string | null {
 }
 
 app.get('/api/apk-status', (_req, res) => {
-  const apkPath = resolveRpgApkPath();
+  const apkPath = resolveGodApkPath();
   if (apkPath) {
     const stat = fs.statSync(apkPath);
     res.json({
       available: true,
       source: 'local',
-      url: '/rpg.apk',
-      filename: 'rpg.apk',
+      url: '/god.apk',
+      filename: 'god.apk',
       sizeBytes: stat.size,
     });
     return;
@@ -237,18 +237,18 @@ app.get('/api/apk-status', (_req, res) => {
       available: true,
       source: 'remote',
       url: externalUrl,
-      filename: 'rpg.apk',
+      filename: 'god.apk',
     });
     return;
   }
-  res.json({ available: false, filename: 'rpg.apk' });
+  res.json({ available: false, filename: 'god.apk' });
 });
 
-app.get('/rpg.apk', (_req, res) => {
-  const apkPath = resolveRpgApkPath();
+app.get('/god.apk', (_req, res) => {
+  const apkPath = resolveGodApkPath();
   if (apkPath) {
     res.setHeader('Content-Type', 'application/vnd.android.package-archive');
-    res.setHeader('Content-Disposition', 'attachment; filename="rpg.apk"');
+    res.setHeader('Content-Disposition', 'attachment; filename="god.apk"');
     res.sendFile(apkPath);
     return;
   }
@@ -258,7 +258,7 @@ app.get('/rpg.apk', (_req, res) => {
     return;
   }
   res.status(404).json({
-    error: 'No verified rpg.apk has been built yet. Run the GitHub Actions workflow (.github/workflows/android-apk.yml) or npm run android:build-apk locally.',
+    error: 'No verified god.apk has been published yet. Run the GitHub Actions workflow (.github/workflows/android-apk.yml) or npm run android:build-apk locally.',
   });
 });
 

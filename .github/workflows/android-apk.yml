@@ -1,13 +1,18 @@
-name: Build Android APK (DINO SCHOLAR)
+name: Build & Release Offline Android APK (god.apk)
 
 on:
   workflow_dispatch:
     inputs:
-      build_release:
-        description: 'Also build a signed release APK (requires keystore secrets)'
+      release_tag:
+        description: 'Optional GitHub Release tag (e.g. v1.0.0). Leave empty for auto tag.'
+        required: false
+        type: string
+        default: ''
+      publish_release:
+        description: 'Publish verified APK files to GitHub Releases'
         required: false
         type: boolean
-        default: false
+        default: true
   push:
     branches:
       - main
@@ -15,6 +20,7 @@ on:
       - 'src/**'
       - 'public/**'
       - 'android/**'
+      - 'scripts/**'
       - 'capacitor.config.ts'
       - 'index.html'
       - 'package.json'
@@ -22,13 +28,13 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build-android-apk:
-    name: Build & Verify DINO SCHOLAR APK
+  build-and-release-apk:
+    name: Build, Verify & Release god.apk
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
 
     steps:
       - name: Checkout repository
@@ -48,7 +54,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK Platform 37 and Build Tools
+      - name: Install Android SDK Platform 37 and Platform Tools
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platform-tools" "platforms;android-37"
@@ -61,10 +67,13 @@ jobs:
             npm install --legacy-peer-deps
           fi
 
+      - name: Generate pre-bundled offline CBSE question pack
+        run: npx tsx scripts/generate-offline-pack.ts
+
       - name: Build production web app (Vite + PWA)
         run: npm run build
 
-      - name: Sync web app and Capacitor plugins into Android project
+      - name: Sync web bundle, offline pack, and Capacitor plugins into Android project
         run: npx cap sync android
 
       - name: Make Gradle wrapper executable
@@ -74,56 +83,118 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Copy & verify Debug APK structure
+      - name: Verify Debug APK structure, offline pack, and signature
         run: |
-          node scripts/copy-rpg-apk.mjs
-          test -f src/rpg.apk
-          SIZE=$(wc -c < src/rpg.apk)
-          echo "APK size: ${SIZE} bytes"
-          test "$SIZE" -gt 102400
-          unzip -l src/rpg.apk | grep -q "AndroidManifest.xml"
-          unzip -l src/rpg.apk | grep -q "classes.dex"
-          unzip -l src/rpg.apk | grep -q "assets/public/index.html"
+          node scripts/copy-dino-apk.mjs --debug
+          test -f src/god-debug.apk
+          DEBUG_SIZE=$(wc -c < src/god-debug.apk)
+          echo "Debug APK size: ${DEBUG_SIZE} bytes"
+          test "$DEBUG_SIZE" -gt 102400
+          unzip -l src/god-debug.apk | grep -q "AndroidManifest.xml"
+          unzip -l src/god-debug.apk | grep -q "classes.dex"
+          unzip -l src/god-debug.apk | grep -q "assets/public/index.html"
+          unzip -l src/god-debug.apk | grep -q "assets/public/offline-pack/manifest.json"
+          unzip -l src/god-debug.apk | grep -q "assets/public/offline-pack/class-10.json"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose src/rpg.apk
+            "$APKSIGNER" verify --verbose src/god-debug.apk
           fi
-          {
-            echo "### DINO SCHOLAR Debug APK Verified"
-            echo "- File: \`src/rpg.apk\`"
-            echo "- Package ID: \`com.dinoscholar.cbse\`"
-            echo "- Size: ${SIZE} bytes"
-            echo "- Checks passed: ZIP structure, \`AndroidManifest.xml\`, \`classes.dex\`, bundled \`assets/public/index.html\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "DEBUG_SIZE=${DEBUG_SIZE}" >> "$GITHUB_ENV"
 
-      - name: Upload Debug APK artifact (rpg.apk)
-        uses: actions/upload-artifact@v4
-        with:
-          name: DINO-SCHOLAR-rpg-debug-apk
-          path: src/rpg.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Build Release APK (signed when keystore secrets are configured)
-        if: ${{ inputs.build_release == true }}
+      - name: Build & verify signed Release APK (when keystore secrets are configured)
+        id: release_build
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
-            export ANDROID_KEYSTORE_PATH="$PWD/android/app/release-keystore.jks"
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::warning::Signing secrets not configured (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). Skipping signed Release APK; publishing verified Debug APK as god.apk."
+            cp src/god-debug.apk src/god.apk
+            echo "signed_release=false" >> "$GITHUB_OUTPUT"
+            echo "PRIMARY_KIND=Debug (fallback — add keystore secrets for signed Release)" >> "$GITHUB_ENV"
+            exit 0
           fi
-          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace)
-          rm -f android/app/release-keystore.jks
 
-      - name: Upload Release APK artifact
-        if: ${{ inputs.build_release == true }}
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+          export ANDROID_KEYSTORE_PATH="$PWD/android/app/release-keystore.jks"
+          trap 'rm -f "$PWD/android/app/release-keystore.jks"' EXIT
+
+          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace)
+          node scripts/copy-dino-apk.mjs --release
+          test -f src/god.apk
+          RELEASE_SIZE=$(wc -c < src/god.apk)
+          test "$RELEASE_SIZE" -gt 102400
+          unzip -l src/god.apk | grep -q "AndroidManifest.xml"
+          unzip -l src/god.apk | grep -q "classes.dex"
+          unzip -l src/god.apk | grep -q "assets/public/index.html"
+          unzip -l src/god.apk | grep -q "assets/public/offline-pack/manifest.json"
+          unzip -l src/god.apk | grep -q "assets/public/offline-pack/class-10.json"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose src/god.apk
+          fi
+          echo "signed_release=true" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_SIZE=${RELEASE_SIZE}" >> "$GITHUB_ENV"
+          echo "PRIMARY_KIND=Signed Release" >> "$GITHUB_ENV"
+
+      - name: Write workflow summary
+        run: |
+          PRIMARY_SIZE=$(wc -c < src/god.apk)
+          {
+            echo "### DINO SCHOLAR Offline Android APK Verified"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Primary APK | \`god.apk\` (${PRIMARY_SIZE} bytes) |"
+            echo "| Primary Type | ${PRIMARY_KIND} |"
+            echo "| Debug APK | \`god-debug.apk\` (${DEBUG_SIZE} bytes) |"
+            echo "| Package ID | \`com.dinoscholar.cbse\` |"
+            echo "| Bundled Offline Pack | \`assets/public/offline-pack/manifest.json\` + Classes 9–12 JSON |"
+            echo "| Verified Checks | ZIP header, \`AndroidManifest.xml\`, \`classes.dex\`, bundled web app + offline pack, \`apksigner\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload GitHub Actions artifacts (30-day backup)
         uses: actions/upload-artifact@v4
         with:
-          name: DINO-SCHOLAR-release-apk
-          path: android/app/build/outputs/apk/release/*.apk
-          if-no-files-found: warn
+          name: DINO-SCHOLAR-god-apk
+          path: |
+            src/god.apk
+            src/god-debug.apk
+          if-no-files-found: error
           retention-days: 30
+
+      - name: Resolve GitHub Release tag
+        id: tag_meta
+        if: ${{ github.event_name == 'push' || inputs.publish_release != false }}
+        run: |
+          INPUT_TAG="${{ inputs.release_tag }}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v1.0.${{ github.run_number }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish god.apk to GitHub Releases
+        if: ${{ github.event_name == 'push' || inputs.publish_release != false }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag_meta.outputs.tag }}
+          name: "DINO SCHOLAR ${{ steps.tag_meta.outputs.tag }} (Offline Android)"
+          draft: false
+          prerelease: ${{ steps.release_build.outputs.signed_release != 'true' }}
+          make_latest: true
+          generate_release_notes: true
+          body: |
+            Installable **offline-first** Android build of **DINO SCHOLAR** (`com.dinoscholar.cbse`).
+
+            - **Primary download:** `god.apk` (${{ env.PRIMARY_KIND }})
+            - **Debug download:** `god-debug.apk`
+            - Includes pre-bundled CBSE Classes 9–12 offline question packs right inside the APK.
+
+            Verified for ZIP structure, `AndroidManifest.xml`, `classes.dex`, bundled offline question pack, and APK signature.
+          files: |
+            src/god.apk
+            src/god-debug.apk

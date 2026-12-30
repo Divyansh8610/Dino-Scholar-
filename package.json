@@ -10,9 +10,11 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "android:copy-apk": "node scripts/copy-rpg-apk.mjs",
-    "android:build-apk": "npm run build && npx cap sync android && ./android/gradlew -p android assembleDebug && node scripts/copy-rpg-apk.mjs",
-    "ios:sync": "npm run build && npx cap sync ios"
+    "offline:generate": "tsx scripts/generate-offline-pack.ts",
+    "android:copy-apk": "node scripts/copy-dino-apk.mjs",
+    "android:build-apk": "npm run offline:generate && npm run build && npx cap sync android && ./android/gradlew -p android assembleDebug && node scripts/copy-dino-apk.mjs",
+    "android:build-release": "npm run offline:generate && npm run build && npx cap sync android && ./android/gradlew -p android assembleRelease && node scripts/copy-dino-apk.mjs --release",
+    "ios:sync": "npm run offline:generate && npm run build && npx cap sync ios"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

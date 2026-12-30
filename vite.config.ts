@@ -51,10 +51,10 @@ export default defineConfig(() => {
           clientsClaim: true,
           cleanupOutdatedCaches: true,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/rpg\.apk$/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/god\.apk$/],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,svg,png,jpg,woff2}'],
-          globIgnores: ['**/*.pdf'],
+          globIgnores: ['**/*.pdf', 'offline-pack/**/*.json'],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -73,6 +73,18 @@ export default defineConfig(() => {
               handler: 'CacheFirst',
               options: {
                 cacheName: 'gstatic-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: /\/offline-pack\/.*\.json$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'offline-question-pack-cache',
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -99,8 +111,8 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
-          const srcApk = path.resolve(__dirname, 'src/rpg.apk');
-          const distApk = path.resolve(distDir, 'rpg.apk');
+          const srcApk = path.resolve(__dirname, 'src/god.apk');
+          const distApk = path.resolve(distDir, 'god.apk');
           if (fs.existsSync(distDir) && fs.existsSync(srcApk)) {
             fs.copyFileSync(srcApk, distApk);
           }
